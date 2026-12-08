@@ -275,9 +275,25 @@
       .museum-tile .cover:hover{transform:none}
       .museum-tile .cover.has-img::after{opacity:0}
       .museum-caption{display:grid;gap:5px;padding:12px}
-      .museum-caption h3{margin:0;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+      .museum-caption strong{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+      .museum-open .cover{display:flex}
       .museum-caption small{color:var(--muted);font-size:11px;line-height:1.45}
       .museum-platform{color:var(--gold)}
+      .museum-open{display:block;width:100%;height:100%;padding:0;border:0;border-radius:0;background:none;text-align:left;color:inherit;font-weight:inherit}
+      .museum-open:hover{background:rgba(255,255,255,.06)}
+      .museum-open:focus-visible{outline-offset:-3px}
+      .museum-dialog{width:min(620px,calc(100% - 28px));max-height:85dvh;padding:0;border:1px solid #41546a;border-radius:20px;background:#182330;color:var(--text);overflow:auto}
+      .museum-dialog::backdrop{background:rgba(6,10,17,.8)}
+      .museum-dialog-close{position:absolute;top:12px;right:12px;background:#152031;z-index:1}
+      .museum-detail-art{display:block;width:100%;height:min(30vh,230px);object-fit:contain;background:#0e1722}
+      .museum-detail-art[hidden]{display:none}
+      .museum-detail{padding:22px}
+      .museum-detail h2{margin:0;padding-right:45px;overflow-wrap:anywhere}
+      .museum-detail p{line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+      .museum-detail dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+      .museum-detail dl div{padding:10px;background:#101925;border-radius:10px}
+      .museum-detail dt{font-size:12px;color:var(--muted)}
+      .museum-detail dd{margin:4px 0 0}
       .timeline-year{margin:22px 0 8px;padding-left:64px;color:var(--gold);font-size:17px;font-variant-numeric:tabular-nums;position:relative}
       .timeline-entry{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px}
       .timeline .timeline-entry{grid-template-columns:112px minmax(0,1fr);align-items:start}
@@ -450,6 +466,10 @@
           <span id="museumCount" role="status"></span>
         </div>
         <div class="museum" id="museumList"></div>
+        <dialog class="museum-dialog" id="museumDialog" aria-labelledby="museumDetailTitle">
+          <form method="dialog"><button class="museum-dialog-close" autofocus aria-label="关闭收藏详情">关闭</button></form>
+          <div id="museumDetail"></div>
+        </dialog>
       </div>
     </section>
 
@@ -1014,16 +1034,33 @@
       const sorted = sortRecords(games);
       document.getElementById('museumList').innerHTML = sorted.map((g,i) =>
         `<article class="museum-tile" data-search="${escapeHTML([g.title,g.platform,g.device].filter(Boolean).join(' '))}">
-          <div class="cover" id="cover-${i}" aria-hidden="true"></div>
-          <div class="museum-caption">
-            <h3>${escapeHTML(g.title)}</h3>
+          <button type="button" class="museum-open" data-game-index="${i}" aria-label="查看《${escapeHTML(g.title)}》的收藏详情">
+          <span class="cover" id="cover-${i}" aria-hidden="true"></span>
+          <span class="museum-caption">
+            <strong>${escapeHTML(g.title)}</strong>
             <small><span class="museum-platform">${escapeHTML(g.platform || '平台未知')}</span>${g.status ? ' · ' + escapeHTML(g.status) : ''}</small>
             <small>${escapeHTML(displayDate(g))}${g.device ? ' · ' + escapeHTML(g.device) : ''}</small>
-          </div>
+          </span>
+          </button>
         </article>`
       ).join('') + '<div class="empty museum-empty" hidden>没有符合条件的收藏。</div>';
       applyCovers(sorted, 'cover');
+      document.getElementById('museumList').onclick = event => {
+        const button = event.target.closest('[data-game-index]');
+        if (button) openMuseumDetails(sorted[Number(button.dataset.gameIndex)]);
+      };
       filterMuseum();
+    }
+    function openMuseumDetails(game){
+      const facts = [['日期',displayDate(game)],['平台',game.platform],['设备',game.device],['状态',game.status],['时长',game.hours]];
+      const artwork = game.cover ? `<img class="museum-detail-art" src="${escapeHTML(game.cover)}" alt="" onerror="this.hidden=true">` : '';
+      document.getElementById('museumDetail').innerHTML = `${artwork}<div class="museum-detail">
+        <h2 id="museumDetailTitle">${escapeHTML(game.title)}</h2>
+        <dl>${facts.filter(([,value]) => value).map(([label,value]) => `<div><dt>${label}</dt><dd>${escapeHTML(value)}</dd></div>`).join('')}</dl>
+        ${game.note ? `<p>${escapeHTML(game.note)}</p>` : ''}
+        ${game.memory ? `<p>${escapeHTML(game.memory)}</p>` : ''}
+      </div>`;
+      document.getElementById('museumDialog').showModal();
     }
     function filterMuseum(){
       const query = document.getElementById('museumSearch').value.trim().toLowerCase();
