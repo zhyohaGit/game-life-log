@@ -270,14 +270,24 @@
       .museum-tools input{width:min(100%,300px)}
       .museum [hidden]{display:none}
       .museum-empty{grid-column:1/-1}
+      .museum-tile{min-width:0;border:1px solid var(--line);border-radius:15px;overflow:hidden;background:#182330}
+      .museum-tile .cover{aspect-ratio:3/4;border:0;border-radius:0;box-shadow:none;background-size:contain;background-repeat:no-repeat;background-color:#101925}
+      .museum-tile .cover:hover{transform:none}
+      .museum-tile .cover.has-img::after{opacity:0}
+      .museum-caption{display:grid;gap:5px;padding:12px}
+      .museum-caption h3{margin:0;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+      .museum-caption small{color:var(--muted);font-size:11px;line-height:1.45}
+      .museum-platform{color:var(--gold)}
       .timeline-year{margin:22px 0 8px;padding-left:64px;color:var(--gold);font-size:17px;font-variant-numeric:tabular-nums;position:relative}
       .timeline-entry{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px}
-      .timeline-cover{width:64px;aspect-ratio:3/4;object-fit:cover;border:1px solid var(--line);border-radius:9px}
+      .timeline .timeline-entry{grid-template-columns:112px minmax(0,1fr);align-items:start}
+      .timeline .timeline-entry:has(.timeline-cover[hidden]),.timeline .timeline-entry:not(:has(.timeline-cover)){grid-template-columns:minmax(0,1fr)}
+      .timeline-cover{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:contain;background:#101925;border:1px solid var(--line);border-radius:9px}
       .timeline-cover[hidden]{display:none}
       .timeline-entry:has(.timeline-cover[hidden]),.timeline-entry:not(:has(.timeline-cover)){grid-template-columns:minmax(0,1fr)}
       .timeline-meta{display:flex;flex-wrap:wrap;gap:5px 10px;align-items:center;margin-top:8px;color:var(--muted);font-size:12px}
       .timeline-status{color:#f8db9d;background:rgba(245,196,107,.1);padding:3px 8px;border-radius:7px}
-      @media(max-width:600px){.timeline{padding-inline:14px}.timeline:before{left:24px}.timeline-year{padding-left:28px}.timeline .item{grid-template-columns:20px minmax(0,1fr);gap:8px}.timeline .dot{width:10px;height:10px}.timeline-entry{grid-template-columns:48px minmax(0,1fr);gap:10px}.timeline-cover{width:48px}}
+      @media(max-width:600px){.timeline{padding-inline:14px}.timeline:before{left:24px}.timeline-year{padding-left:28px}.timeline .item{grid-template-columns:20px minmax(0,1fr);gap:8px}.timeline .dot{width:10px;height:10px}.timeline .timeline-entry{grid-template-columns:76px minmax(0,1fr);gap:10px}}
       @media(max-width:900px){.hero{grid-template-columns:1fr}.stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.title-panel{min-height:280px}}
       @media(max-width:600px){.title-panel{min-height:245px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{min-height:72px;padding:11px 14px}.toolbar button{padding:8px 10px}.museum{padding:14px;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}}
       @media(prefers-reduced-motion:reduce){.cover{transition:none}.cover:hover{transform:none}}
@@ -1003,10 +1013,14 @@
     function renderMuseum(games){
       const sorted = sortRecords(games);
       document.getElementById('museumList').innerHTML = sorted.map((g,i) =>
-        `<div class="cover" id="cover-${i}" data-search="${escapeHTML([g.title,g.platform,g.device].filter(Boolean).join(' '))}">
-          <span class="cover-tag">${escapeHTML(g.platform || '平台')}</span>
-          <div><b>${escapeHTML(g.title)}</b><br><span>${escapeHTML(displayDate(g))}${g.device ? '<br>' + escapeHTML(g.device) : ''}</span></div>
-        </div>`
+        `<article class="museum-tile" data-search="${escapeHTML([g.title,g.platform,g.device].filter(Boolean).join(' '))}">
+          <div class="cover" id="cover-${i}" aria-hidden="true"></div>
+          <div class="museum-caption">
+            <h3>${escapeHTML(g.title)}</h3>
+            <small><span class="museum-platform">${escapeHTML(g.platform || '平台未知')}</span>${g.status ? ' · ' + escapeHTML(g.status) : ''}</small>
+            <small>${escapeHTML(displayDate(g))}${g.device ? ' · ' + escapeHTML(g.device) : ''}</small>
+          </div>
+        </article>`
       ).join('') + '<div class="empty museum-empty" hidden>没有符合条件的收藏。</div>';
       applyCovers(sorted, 'cover');
       filterMuseum();
