@@ -242,6 +242,34 @@
     @media(max-width:820px){.form-grid,.form-grid.main,.form-grid.extra{grid-template-columns:1fr 1fr}.passport-grid{grid-template-columns:1fr 1fr}.badges{grid-template-columns:1fr 1fr}.museum{grid-template-columns:repeat(3,1fr)}h1{font-size:42px}.toolbar{align-items:flex-start;flex-direction:column}}
     @media(max-width:820px){.cover-results{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:600px){.app{padding:14px}.stats-grid,.form-grid,.form-grid.extra,.passport-grid,.museum,.badges,.device-grid,.todo-grid,.yearly-board,.yearly-candidates{grid-template-columns:1fr}.game-card{grid-template-columns:1fr}.stamp{position:static;width:max-content;margin-left:auto}.title-panel{padding:24px}h1{font-size:34px}.card-actions{justify-content:flex-end}.filters select{width:100%}.cover-tools,.search-row,.cover-results{grid-template-columns:1fr}.modal{max-height:94vh}}
+    @media screen{
+      body{background:radial-gradient(ellipse at 50% -30%,#273242 0%,#11161f 48%,#0b1018 100%);background-attachment:fixed}
+      .app{max-width:1320px}
+      .hero{grid-template-columns:minmax(0,2.2fr) minmax(280px,1fr);gap:16px;margin-bottom:16px}
+      .panel{border-color:rgba(198,216,243,.14);box-shadow:0 14px 38px rgba(0,0,0,.22)}
+      .title-panel{isolation:isolate;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:clamp(25px,5vw,60px);min-height:360px;background:#192635}
+      .hero-art{position:absolute;inset:0;z-index:-1;background-size:cover;background-position:center}
+      .hero-art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#101924 5%,rgba(16,25,36,.93) 37%,rgba(16,25,36,.4)),linear-gradient(0deg,rgba(16,25,36,.76),transparent)}
+      .title-panel h1{font-size:clamp(34px,4.6vw,64px);letter-spacing:-.045em;line-height:1.12;text-wrap:balance}
+      .title-panel .eyebrow{font-size:12px;letter-spacing:.28em}
+      .title-panel .subtitle{font-size:15px;color:#dce5ef}
+      .player-card{margin-top:22px;padding:8px 12px 8px 8px;background:rgba(11,16,24,.62);border-radius:13px}
+      .player-card .avatar{width:38px;height:38px;border-radius:9px;font-size:20px}
+      .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;gap:10px;background:#131c28}
+      .stat{min-height:94px;padding:16px;background:#1b2735;border:1px solid var(--line);display:flex;flex-direction:column;justify-content:center}
+      .stat .num{font-size:clamp(27px,3.2vw,43px);font-variant-numeric:tabular-nums;color:#f8db9d}
+      .toolbar{padding:9px;gap:8px;margin-bottom:18px;background:#141e2b}
+      .toolbar .tabs,.toolbar .actions{gap:5px}
+      .toolbar button{border-radius:10px;padding:9px 12px}
+      .toolbar .tabs button:not(.active){background:transparent;border-color:transparent}
+      .toolbar .tabs button:hover:not(.active){background:rgba(255,255,255,.08)}
+      button:focus-visible,.ghost-button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+      .game-card{border-color:rgba(198,216,243,.15);background:#192431}
+      .museum{grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr))}
+      @media(max-width:900px){.hero{grid-template-columns:1fr}.stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.title-panel{min-height:280px}}
+      @media(max-width:600px){.title-panel{min-height:245px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{min-height:72px;padding:11px 14px}.toolbar button{padding:8px 10px}.museum{padding:14px;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}}
+      @media(prefers-reduced-motion:reduce){.cover{transition:none}.cover:hover{transform:none}}
+    }
     @media print{
       @page{size:A4;margin:8mm}
       body{background:#fff;color:#211914}
@@ -261,10 +289,10 @@
   <div class="app">
     <div class="hero">
       <div class="panel title-panel">
-        <div class="stamp">CLEARED</div>
+        <div class="hero-art" id="heroArt" aria-hidden="true"></div>
         <div class="eyebrow">GAME LIFE LOG</div>
         <h1>我的游戏人生护照</h1>
-        <div class="subtitle">用最少动作记下每次通关、云完、AFK 和补课。几年后翻回来，看到的不只是列表，而是你在哪台掌机、哪段日子抵达过哪些世界。</div>
+        <div class="subtitle">记下玩过的游戏、用过的掌机，以及每次通关后的感想。</div>
         <div class="player-card">
           <div class="avatar">朱</div>
           <div><b>zhyoha166</b><span id="heroSummary">本地收藏版 · 数据只保存在这台设备</span></div>
@@ -867,7 +895,12 @@
       document.getElementById('platformCount').textContent = new Set(games.map(g=>g.platform).filter(Boolean)).size;
       document.getElementById('deviceCount').textContent = new Set(games.map(g=>g.device).filter(Boolean)).size;
       const firstYear = yearsOf(games).slice(-1)[0] || yr;
-      document.getElementById('heroSummary').textContent = `${firstYear} - ${yr} · ${games.length} 条本地记录`;
+      document.getElementById('heroSummary').textContent = `${firstYear}–${yr} · ${games.length} 条游戏记录`;
+      const featured = games.filter(game => game.cover && /通关|白金|全收集/.test(game.status))
+        .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))[0];
+      document.getElementById('heroArt').style.backgroundImage = featured
+        ? `url('${cssImage(featured.cover)}')`
+        : '';
     }
     function renderBars(id, entries){
       const max = entries[0]?.[1] || 1;
