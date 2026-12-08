@@ -265,7 +265,19 @@
       .toolbar .tabs button:hover:not(.active){background:rgba(255,255,255,.08)}
       button:focus-visible,.ghost-button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
       .game-card{border-color:rgba(198,216,243,.15);background:#192431}
-      .museum{grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr))}
+      .museum{grid-template-columns:repeat(auto-fill,minmax(min(145px,100%),1fr))}
+      .museum-tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:0 22px;color:var(--muted);font-size:13px}
+      .museum-tools input{width:min(100%,300px)}
+      .museum [hidden]{display:none}
+      .museum-empty{grid-column:1/-1}
+      .timeline-year{margin:22px 0 8px;padding-left:64px;color:var(--gold);font-size:17px;font-variant-numeric:tabular-nums;position:relative}
+      .timeline-entry{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px}
+      .timeline-cover{width:64px;aspect-ratio:3/4;object-fit:cover;border:1px solid var(--line);border-radius:9px}
+      .timeline-cover[hidden]{display:none}
+      .timeline-entry:has(.timeline-cover[hidden]),.timeline-entry:not(:has(.timeline-cover)){grid-template-columns:minmax(0,1fr)}
+      .timeline-meta{display:flex;flex-wrap:wrap;gap:5px 10px;align-items:center;margin-top:8px;color:var(--muted);font-size:12px}
+      .timeline-status{color:#f8db9d;background:rgba(245,196,107,.1);padding:3px 8px;border-radius:7px}
+      @media(max-width:600px){.timeline{padding-inline:14px}.timeline:before{left:24px}.timeline-year{padding-left:28px}.timeline .item{grid-template-columns:20px minmax(0,1fr);gap:8px}.timeline .dot{width:10px;height:10px}.timeline-entry{grid-template-columns:48px minmax(0,1fr);gap:10px}.timeline-cover{width:48px}}
       @media(max-width:900px){.hero{grid-template-columns:1fr}.stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.title-panel{min-height:280px}}
       @media(max-width:600px){.title-panel{min-height:245px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{min-height:72px;padding:11px 14px}.toolbar button{padding:8px 10px}.museum{padding:14px;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}}
       @media(prefers-reduced-motion:reduce){.cover{transition:none}.cover:hover{transform:none}}
@@ -422,7 +434,11 @@
 
     <section id="museum" class="section">
       <div class="panel">
-        <div class="section-title"><h2>游戏人生博物馆</h2><p>封面优先读取你手动填写的 URL，其次尝试 Steam 封面，最后尝试 Wikipedia。失败时保留占位卡。</p></div>
+        <div class="section-title"><h2>游戏人生博物馆</h2><p>按游戏、平台或设备查找收藏。</p></div>
+        <div class="museum-tools">
+          <input id="museumSearch" type="search" aria-label="搜索封面收藏" placeholder="搜索游戏、平台或设备" oninput="filterMuseum()">
+          <span id="museumCount" role="status"></span>
+        </div>
         <div class="museum" id="museumList"></div>
       </div>
     </section>
@@ -938,18 +954,22 @@
     function renderTimeline(games){
       const list = document.getElementById('timelineList');
       document.getElementById('resultSummary').textContent = `当前显示 ${games.length} 条记录。`;
+      let previousYear = '';
       list.innerHTML = games.length ? games.map(g => {
-        const note = [g.note, g.hours].filter(Boolean).join(' · ');
+        const year = String(g.date || '').match(/^\d{4}/)?.[0] || '日期未知';
+        const heading = year === previousYear ? '' : `<h3 class="timeline-year">${year}</h3>`;
+        previousYear = year;
+        const cover = g.cover ? `<img class="timeline-cover" src="${escapeHTML(g.cover)}" alt="" loading="lazy" onerror="this.hidden=true">` : '';
         const tags = (g.tags || []).map(t => `<span class="tag">${escapeHTML(t)}</span>`).join('');
         const spoiler = renderSpoiler(g);
-        return `<div class="item"><div class="dot"></div><div class="game-card"><div>
+        return `${heading}<div class="item"><div class="dot"></div><div class="game-card"><div class="timeline-entry">${cover}<div>
           <h3>${escapeHTML(g.title)}</h3>
-          <div class="meta">${escapeHTML(displayDate(g))} · ${escapeHTML(g.platform || '未记录平台')}${g.device ? ' · ' + escapeHTML(g.device) : ''}${g.status ? ' · ' + escapeHTML(g.status) : ''}</div>
-          <div class="note">${escapeHTML(note || g.status || '')}</div>
+          <div class="timeline-meta"><span>${escapeHTML(displayDate(g))}</span><span>${escapeHTML(g.platform || '未记录平台')}</span>${[g.device,g.hours].filter(Boolean).map(value => `<span>${escapeHTML(value)}</span>`).join('')}${g.status ? `<span class="timeline-status">${escapeHTML(g.status)}</span>` : ''}</div>
+          ${g.note ? `<div class="note">${escapeHTML(g.note)}</div>` : ''}
           ${g.memory ? `<div class="memory">记忆点：${escapeHTML(g.memory)}</div>` : ''}
           ${spoiler}
           ${tags ? `<div class="tag-row">${tags}</div>` : ''}
-        </div><div class="card-actions"><span class="platform">${escapeHTML(g.platform || '平台')}</span>${isPrivateMode() ? `<button class="icon-button" title="补封面" onclick="editRecord('${g.id}');setTimeout(openCoverMatcher, 80)">图</button><button class="icon-button" title="编辑" onclick="editRecord('${g.id}')">改</button><button class="icon-button" title="删除" onclick="deleteRecord('${g.id}')">删</button>` : ''}</div></div></div>`;
+        </div></div>${isPrivateMode() ? `<div class="card-actions private-only"><button class="icon-button" title="补封面" onclick="editRecord('${g.id}');setTimeout(openCoverMatcher, 80)">图</button><button class="icon-button" title="编辑" onclick="editRecord('${g.id}')">改</button><button class="icon-button" title="删除" onclick="deleteRecord('${g.id}')">删</button></div>` : ''}</div></div>`;
       }).join('') : '<div class="empty">这里还没有记录。先在上面记一笔吧。</div>';
     }
     function renderSpoiler(game){
@@ -982,13 +1002,24 @@
     }
     function renderMuseum(games){
       const sorted = sortRecords(games);
-      document.getElementById('museumList').innerHTML = sorted.length ? sorted.map((g,i) =>
-        `<div class="cover" id="cover-${i}">
+      document.getElementById('museumList').innerHTML = sorted.map((g,i) =>
+        `<div class="cover" id="cover-${i}" data-search="${escapeHTML([g.title,g.platform,g.device].filter(Boolean).join(' '))}">
           <span class="cover-tag">${escapeHTML(g.platform || '平台')}</span>
           <div><b>${escapeHTML(g.title)}</b><br><span>${escapeHTML(displayDate(g))}${g.device ? '<br>' + escapeHTML(g.device) : ''}</span></div>
         </div>`
-      ).join('') : '<div class="empty">博物馆还空着。</div>';
+      ).join('') + '<div class="empty museum-empty" hidden>没有符合条件的收藏。</div>';
       applyCovers(sorted, 'cover');
+      filterMuseum();
+    }
+    function filterMuseum(){
+      const query = document.getElementById('museumSearch').value.trim().toLowerCase();
+      let visible = 0;
+      for (const card of document.querySelectorAll('#museumList [data-search]')) {
+        card.hidden = !card.dataset.search.toLowerCase().includes(query);
+        if (!card.hidden) visible++;
+      }
+      document.querySelector('#museumList .museum-empty').hidden = visible > 0;
+      document.getElementById('museumCount').textContent = `${visible} 件收藏`;
     }
     function sealText(game){
       if (game.status === '白金') return 'PLATINUM';
