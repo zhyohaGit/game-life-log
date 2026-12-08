@@ -72,6 +72,23 @@ const GAMES = [
     "cover": ""
   },
   {
+    "date": "2026-11-24",
+    "datePrecision": "day",
+    "platform": "Steam",
+    "device": "RP Nova + PC",
+    "title": "丸子与银河龙",
+    "status": "通关",
+    "hours": "",
+    "note": "完整通关。剧情太好了，音乐、剧情、作画都非常完美，超级值得一玩的视觉小说。",
+    "memory": "",
+    "rating": null,
+    "tags": [
+      "视觉小说"
+    ],
+    "steamAppId": "1202540",
+    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1202540/header_schinese.jpg?t=1795028752"
+  },
+  {
     "date": "2026-11-22",
     "datePrecision": "day",
     "platform": "Steam",
